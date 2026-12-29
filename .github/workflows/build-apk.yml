@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -8,22 +9,26 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Get source code
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Set up Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Install app packages
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
         run: npm install
 
       - name: Create Android project
@@ -31,11 +36,25 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Build debug APK
+      - name: Build debug APK with retry
         working-directory: android
+        shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt"
+
+            if ./gradlew assembleDebug --no-daemon; then
+              exit 0
+            fi
+
+            echo "Build failed. Retrying in 15 seconds..."
+            sleep 15
+          done
+
+          echo "Build failed after 3 attempts"
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
