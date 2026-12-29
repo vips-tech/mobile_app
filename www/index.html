@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2563eb">
+  <title>Simple Notes</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f3f6fb; color: #172033; }
+    header { background: #2563eb; color: white; padding: 24px 18px; }
+    header h1 { margin: 0 0 5px; font-size: 26px; }
+    header p { margin: 0; opacity: .9; }
+    main { max-width: 650px; margin: 22px auto; padding: 0 16px; }
+    .composer, .note { background: white; border-radius: 14px; padding: 16px; box-shadow: 0 4px 18px #1b315012; }
+    textarea { width: 100%; min-height: 105px; resize: vertical; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; font: inherit; }
+    button { border: 0; border-radius: 10px; padding: 11px 16px; font: inherit; font-weight: 650; cursor: pointer; }
+    #add { margin-top: 10px; background: #2563eb; color: white; }
+    #notes { display: grid; gap: 12px; margin-top: 18px; }
+    .note { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .note-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #64748b; font-size: 12px; margin-bottom: 9px; }
+    .delete { background: #fee2e2; color: #b91c1c; padding: 7px 10px; font-size: 12px; }
+    #empty { text-align: center; color: #64748b; padding: 22px; }
+  </style>
+</head>
+<body>
+  <header><h1>Simple Notes</h1><p>Your notes, saved on this device.</p></header>
+  <main>
+    <section class="composer">
+      <textarea id="noteInput" placeholder="Write a note..."></textarea>
+      <button id="add">Save note</button>
+    </section>
+    <section id="notes" aria-live="polite"></section>
+  </main>
+  <script>
+    const input = document.getElementById('noteInput');
+    const notesBox = document.getElementById('notes');
+    let notes = JSON.parse(localStorage.getItem('simple-notes') || '[]');
+
+    function save() {
+      localStorage.setItem('simple-notes', JSON.stringify(notes));
+      render();
+    }
+    function render() {
+      notesBox.replaceChildren();
+      if (!notes.length) {
+        const empty = document.createElement('p');
+        empty.id = 'empty';
+        empty.textContent = 'No notes yet. Write your first note above.';
+        notesBox.append(empty);
+        return;
+      }
+      notes.slice().reverse().forEach(note => {
+        const card = document.createElement('article');
+        card.className = 'note';
+        const top = document.createElement('div');
+        top.className = 'note-top';
+        const date = document.createElement('span');
+        date.textContent = new Date(note.createdAt).toLocaleString();
+        const del = document.createElement('button');
+        del.className = 'delete';
+        del.textContent = 'Delete';
+        del.addEventListener('click', () => {
+          notes = notes.filter(item => item.id !== note.id);
+          save();
+        });
+        const body = document.createElement('div');
+        body.textContent = note.text;
+        top.append(date, del);
+        card.append(top, body);
+        notesBox.append(card);
+      });
+    }
+    document.getElementById('add').addEventListener('click', () => {
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      notes.push({ id: Date.now().toString() + Math.random().toString(16).slice(2), text, createdAt: Date.now() });
+      input.value = '';
+      save();
+      input.focus();
+    });
+    render();
+  </script>
+</body>
+</html>
